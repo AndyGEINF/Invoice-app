@@ -6,6 +6,7 @@ use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -15,6 +16,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Detrás de un proxy con HTTPS (docs/deploy.md) la aplicación recibe HTTP: sin
+        // esto pediría sus estilos por http:// y el navegador los bloquearía. Solo se
+        // cree a proxies de la propia máquina o de la red privada, y nunca el dominio.
+        $middleware->trustProxies(
+            at: 'private_ranges',
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
+        );
+
         // Global: también en los errores, que se pintan fuera del grupo web.
         $middleware->append(SecurityHeaders::class);
 
