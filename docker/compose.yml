@@ -11,6 +11,7 @@
 name: invoice
 
 x-app-env: &app-env
+  APP_NAME: ${APP_NAME:-INVOICE}
   APP_ENV: ${APP_ENV:-production}
   APP_KEY: ${APP_KEY:?Define APP_KEY en .env (php artisan key:generate --show)}
   APP_DEBUG: ${APP_DEBUG:-false}
