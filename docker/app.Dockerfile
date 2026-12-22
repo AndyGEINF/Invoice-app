@@ -17,7 +17,7 @@ COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
 
 # --- 2. Assets del frontend -------------------------------------------------
-FROM node:22-alpine AS assets
+FROM node:24-alpine AS assets
 WORKDIR /app
 # puppeteer solo hace falta en el worker, que usa el Chromium del sistema.
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -28,7 +28,7 @@ COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 # --- 3. Base PHP con las extensiones que exige la aplicación ----------------
-FROM php:8.4-fpm-bookworm AS php-base
+FROM php:8.4-fpm-trixie AS php-base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libicu-dev libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev unzip \

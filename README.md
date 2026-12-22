@@ -187,7 +187,7 @@ después el plan técnico y los contratos (rutas, puertos, motor de impuestos) y
 
 - PHP 8.4 con las extensiones `bcmath`, `intl`, `pdo_pgsql`, `fileinfo`, `gd` y `zip`
 - Composer 2
-- Node 22 y npm
+- Node 22.12 o superior (recomendado 24) y npm
 - PostgreSQL 17 (en local o con Docker)
 
 ### Puesta en marcha

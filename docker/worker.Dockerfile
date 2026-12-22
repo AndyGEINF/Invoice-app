@@ -15,7 +15,7 @@ RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --pr
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
 
-FROM node:22-alpine AS assets
+FROM node:24-alpine AS assets
 WORKDIR /app
 # puppeteer solo hace falta en el worker, que usa el Chromium del sistema.
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -25,14 +25,20 @@ COPY . .
 COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
-FROM php:8.4-cli-bookworm AS worker
+# Node para Browsershot. El de Debian va por detrás de lo que exige puppeteer.
+FROM node:24-trixie-slim AS node
+
+FROM php:8.4-cli-trixie AS worker
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libicu-dev libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev unzip \
-        chromium fonts-dejavu-core fonts-liberation nodejs npm \
+        chromium fonts-dejavu-core fonts-liberation \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" bcmath intl pdo_pgsql pgsql zip gd opcache pcntl \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 # Las librerías -dev se mantienen: arrastran las de ejecución (libpq5, libzip4…)
 # que necesitan las extensiones; purgarlas rompe pdo_pgsql y zip.
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-invoice.ini
@@ -44,8 +50,8 @@ COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
 # Browsershot necesita el paquete puppeteer; se usa el Chromium del sistema.
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
     BROWSERSHOT_CHROME_PATH=/usr/bin/chromium \
-    BROWSERSHOT_NODE_BINARY=/usr/bin/node \
-    BROWSERSHOT_NPM_BINARY=/usr/bin/npm \
+    BROWSERSHOT_NODE_BINARY=/usr/local/bin/node \
+    BROWSERSHOT_NPM_BINARY=/usr/local/bin/npm \
     BROWSERSHOT_NO_SANDBOX=true
 RUN rm -f .env \
     && npm install --omit=dev --no-save puppeteer \

@@ -85,7 +85,7 @@ Para cambiar el puerto local, define `INVOICE_HTTP_PORT` en `.env`.
 ## 3. Despliegue sin Docker
 
 1. Instala PHP 8.4 con `bcmath`, `intl`, `pdo_pgsql`, `fileinfo`, `gd` y `zip`,
-   PostgreSQL 17, Node 22 y Chromium.
+   PostgreSQL 17, Node 22.12 o superior (recomendado 24) y Chromium.
 2. Clona el repositorio, ejecuta `composer install --no-dev` y `npm ci && npm run build`.
 3. Configura `.env` con `APP_ENV=production` y `APP_DEBUG=false`.
 4. Ejecuta `php artisan migrate --force --seed`, `php artisan storage:link` y
