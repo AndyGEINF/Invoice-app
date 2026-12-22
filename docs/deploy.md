@@ -16,6 +16,9 @@ Elige una de estas opciones:
 
 Nunca publiques el puerto de la aplicación directamente en Internet.
 
+Esta versión es una demostración y **no incluye VeriFactu**: no la uses para facturar
+cuando sea obligatorio.
+
 ### Proxy con contraseña: Caddy
 
 ```caddyfile
@@ -56,6 +59,9 @@ server {
 }
 ```
 
+La aplicación se fía de las cabeceras del proxy solo si está en la misma máquina o en una
+red privada. Gracias a eso sabe que el visitante usa HTTPS y genera bien sus direcciones.
+
 ## 2. Despliegue con Docker
 
 El fichero `docker/compose.yml` levanta tres servicios:
@@ -81,6 +87,34 @@ series por defecto, y enlaza el almacenamiento público. Abre la URL y configura
 emisor.
 
 Para cambiar el puerto local, define `INVOICE_HTTP_PORT` en `.env`.
+
+Para actualizar a una versión nueva, haz antes una copia de seguridad (apartado 9) y
+ejecuta:
+
+```bash
+git pull
+docker compose -f docker/compose.yml --env-file .env up -d --build
+```
+
+La opción `--build` también trae los parches de seguridad de las imágenes base si añades
+`--pull always`. Las migraciones se aplican solas al arrancar.
+
+### Variables de entorno
+
+| Variable | Para qué sirve | Obligatoria |
+|---|---|:---:|
+| `APP_KEY` | Cifra las sesiones y la contraseña del correo guardada en Ajustes. Si la pierdes, tendrás que volver a escribir esa contraseña. | Sí |
+| `APP_URL` | Dirección con la que se abre la aplicación. | Sí |
+| `APP_ENV`, `APP_DEBUG` | En un servidor, `production` y `false`. Con `true`, los errores muestran datos internos. | Sí |
+| `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexión a PostgreSQL. En Docker, `DB_HOST` ya está puesto. | Sí |
+| `MAIL_*` | Cuenta de correo del servidor. También se puede conectar desde Ajustes. | No |
+| `BROWSERSHOT_*` | Rutas de Chromium y Node. En Docker ya están puestas. | Sin Docker |
+| `INVOICE_DOCUMENTS_DISK`, `AWS_*` | Guardar los PDF en S3 en vez de en el disco. | No |
+| `QUEUE_CONNECTION`, `REDIS_*` | Usar Redis para la cola. | No |
+| `LOG_STACK`, `LOG_LEVEL` | Formato y detalle de los registros. | No |
+| `SENTRY_LARAVEL_DSN` | Avisos de errores en Sentry. | No |
+
+La lista completa, con comentarios, está en `.env.example`.
 
 ## 3. Despliegue sin Docker
 
@@ -135,8 +169,11 @@ variables `AWS_*`.
 
 ## 7. Email
 
-Configura tu propia cuenta SMTP en `.env`. El nombre del emisor aparece como remitente
-y su email como dirección de respuesta.
+Lo más sencillo es conectar la cuenta en Ajustes, en la pestaña Correo: Gmail, Brevo u
+otro servidor. La contraseña se guarda cifrada con `APP_KEY`.
+
+También puedes configurarla en el servidor, en `.env`. El nombre del emisor aparece como
+remitente y su email como dirección de respuesta.
 
 ```dotenv
 MAIL_MAILER=smtp
@@ -147,11 +184,48 @@ MAIL_PASSWORD=********
 MAIL_FROM_ADDRESS=facturas@tu-dominio.es
 ```
 
-## 8. Copias de seguridad
+## 8. Registros y errores
 
-Las facturas emitidas deben conservarse durante el plazo legal. Haz copia de:
+- En Docker, los registros salen en JSON por la salida de error:
+  `docker compose -f docker/compose.yml logs -f app worker`.
+- Sin Docker se guardan en `storage/logs`. Con `LOG_STACK=json` cada entrada es una línea
+  JSON y se crea un fichero al día.
+- Sentry es opcional. Solo se activa si defines `SENTRY_LARAVEL_DSN`, y no recibe datos
+  personales, formularios ni valores de las consultas.
+- `GET /up` responde 200 si la aplicación está en marcha. Sirve para vigilarla.
 
-- La base de datos: `pg_dump -Fc invoice > invoice-$(date +%F).dump`
-- El directorio `storage/app`, que contiene los PDF y los logotipos.
+## 9. Copias de seguridad
+
+Las facturas emitidas deben conservarse durante el plazo legal. Haz copia de las tres
+cosas:
+
+- La base de datos.
+- `storage/app`, que contiene los PDF y los logotipos.
+- El fichero `.env`, por la clave `APP_KEY`. Guárdalo en un sitio seguro y separado.
+
+Sin Docker:
+
+```bash
+pg_dump -Fc invoice > invoice-$(date +%F).dump
+tar czf storage-$(date +%F).tar.gz storage/app
+```
+
+Con Docker:
+
+```bash
+C="docker compose -f docker/compose.yml --env-file .env"
+$C exec -T postgres pg_dump -U invoice -Fc invoice > invoice-$(date +%F).dump
+$C exec -T app tar czf - storage/app > storage-$(date +%F).tar.gz
+```
+
+Para restaurar en una instalación nueva con Docker, para la aplicación y la cola, carga
+las dos copias y vuelve a arrancar:
+
+```bash
+$C stop app worker
+$C exec -T postgres pg_restore -U invoice -d invoice --clean --if-exists < invoice-2026-12-22.dump
+$C run --rm -T --entrypoint tar app xzf - < storage-2026-12-22.tar.gz
+$C up -d
+```
 
 Guarda las copias fuera del servidor y prueba a restaurarlas de vez en cuando.

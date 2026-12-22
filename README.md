@@ -17,6 +17,11 @@ pueden modificar una vez emitidas.
 > acceder desde fuera, ponla detrás de una VPN o de un proxy con contraseña
 > ([docs/deploy.md](docs/deploy.md)). Nunca la publiques directamente en Internet.
 
+> **ℹ️ Esta es la versión de demostración, sin VeriFactu.** No registra las facturas en
+> cadena, no les pone código QR y no las envía a la Agencia Tributaria. Sirve para ver y
+> probar la aplicación, no para facturar cuando VeriFactu sea obligatorio. Esa parte se
+> desarrollará aparte.
+
 ---
 
 ## En pocas palabras
@@ -26,7 +31,7 @@ pueden modificar una vez emitidas.
 | **Qué es** | Una aplicación web para crear facturas y presupuestos, gestionar clientes y un catálogo, y saber qué está pendiente de cobro. |
 | **Para quién** | Un autónomo o una pyme española (territorio común, sin País Vasco, Navarra ni Canarias). |
 | **Qué la diferencia** | Las reglas fiscales no dependen de la buena voluntad del código: la base de datos impide modificar una factura emitida y un test lanza 50 emisiones simultáneas para comprobar que la numeración nunca se repite ni deja huecos. |
-| **Calidad** | Más de 400 tests automáticos contra PostgreSQL real, integración continua en cada push y tipado estricto en todo el frontend. |
+| **Calidad** | Más de 550 tests automáticos contra PostgreSQL real, integración continua en cada push y tipado estricto en todo el frontend. |
 | **Forma de trabajo** | Desarrollo guiado por especificación: requisitos → plan técnico → tareas. Cada tarea es un commit. |
 
 ---
@@ -40,6 +45,10 @@ pueden modificar una vez emitidas.
 - Causas de exención (E1–E6) y operaciones no sujetas.
 - **Emisión con número correlativo**: el número se asigna al emitir, nunca antes, y desde ese momento la factura queda bloqueada.
 - Vista previa del documento y listado con filtros, totales de lo filtrado y avisos de facturas vencidas y borradores sin emitir.
+- **PDF** idéntico a la vista previa, generado en segundo plano y conservado tal como se emitió.
+- **Envío por email** con el PDF adjunto desde tu propia cuenta (Gmail, Brevo u otro servidor), con el resultado de cada envío y opción de reintentar.
+- **Rectificativas** por sustitución o por diferencias, enlazadas con la factura que corrigen y con su propia numeración.
+- **Marcador de cobro** con fecha y nota: la factura pasa de pendiente o vencida a cobrada, y se puede deshacer.
 
 **Presupuestos**
 - Ciclo completo: borrador, enviado (recibe número de su propia serie), aceptado o
@@ -67,10 +76,12 @@ pueden modificar una vez emitidas.
 **Tu empresa**
 - Nombre, logotipo, NIF, dirección, régimen de IVA y retención por defecto.
 - **Color de marca** para el PDF. Cada factura guarda el color con el que se emitió.
+- **Series de numeración** propias, por ejemplo una por actividad, con prefijo, número inicial y reinicio anual. Con facturas emitidas, el formato queda fijado.
 - La aplicación no deja emitir hasta que los datos obligatorios están completos y dice exactamente qué falta.
 
 **Experiencia de uso**
-- Panel de inicio con lo facturado en el mes, lo pendiente de cobro y lo vencido.
+- Panel de inicio con lo facturado en el mes, un gráfico de los últimos doce meses, lo pendiente de cobro, lo vencido y lo que requiere atención.
+- **Búsqueda global** con `Ctrl + K`: facturas, presupuestos, rectificativas y clientes por número, nombre o NIF.
 - Diseño adaptado a móvil, con barra de navegación inferior, y **modo oscuro**.
 - Atajo `Ctrl + S` para guardar el borrador.
 
@@ -82,12 +93,12 @@ pueden modificar una vez emitidas.
 | 4 | Datos del emisor, logotipo y color de marca | ✅ |
 | 5 | Clientes, catálogo y validación VIES | ✅ |
 | 6 | **Presupuestos** y conversión a factura con un clic | ✅ |
-| 7 | **PDF** definitivo y **envío por email** al cliente, en segundo plano | ⏳ |
-| 8 | **Facturas rectificativas** (por sustitución y por diferencias) | ⏳ |
-| 9 | Series de numeración configurables (por ejemplo, una serie por actividad) | ⏳ |
-| 10 | Marcar facturas como cobradas y seguimiento de lo pendiente | ⏳ |
-| 11 | Gráficos en el panel, búsqueda global con `Ctrl + K` y pulido general | ⏳ |
-| Después | **VeriFactu**: registro encadenado de facturas y envío a la AEAT, ya previsto en el modelo de datos | 🗺️ |
+| 7 | **PDF** definitivo y **envío por email** al cliente, en segundo plano | ✅ |
+| 8 | **Facturas rectificativas** (por sustitución y por diferencias) | ✅ |
+| 9 | Series de numeración configurables (por ejemplo, una serie por actividad) | ✅ |
+| 10 | Marcar facturas como cobradas y seguimiento de lo pendiente | ✅ |
+| 11 | Gráficos en el panel, búsqueda global con `Ctrl + K`, accesibilidad, seguridad y rendimiento | ✅ |
+| Aparte | **VeriFactu**: registro encadenado de facturas y envío a la AEAT, ya previsto en el modelo de datos | 🗺️ |
 | Después | Crear facturas **por voz** a partir de una nota hablada | 🗺️ |
 
 ---
@@ -124,12 +135,12 @@ las facturas antiguas siguen mostrando los datos de entonces.
 
 **Arquitectura por capas, con puertos y adaptadores.** El dominio (`app/Domain`) no
 depende de la infraestructura. Los servicios externos se usan a través de interfaces,
-con un adaptador real y otro falso para los tests: VIES, el reloj del sistema y, más
-adelante, el generador de PDF. Los casos de uso viven en `app/Application`, y la capa
+con un adaptador real y otro falso para los tests: VIES, el generador de PDF, el
+almacenamiento, el correo y el reloj del sistema. Los casos de uso viven en `app/Application`, y la capa
 HTTP solo valida y presenta.
 
 **Trabajo en segundo plano idempotente.** Las tareas lentas o que dependen de terceros,
-como VIES y más adelante el PDF y el email, van en cola. La validación VIES es única por
+como el PDF, el email y VIES, van en cola. La validación VIES es única por
 cliente, reintenta con espera exponencial, no repite una comprobación de hace menos de
 30 días y se encola después de confirmar la transacción, para no interferir con el
 guardado.
@@ -140,12 +151,12 @@ se ve y lo que se guarda.
 
 ## Calidad
 
-- **Más de 400 tests** con [Pest](https://pestphp.com), que se ejecutan contra
+- **Más de 550 tests** con [Pest](https://pestphp.com), que se ejecutan contra
   **PostgreSQL real**, nunca contra SQLite, para probar también los triggers y los
   bloqueos.
   - Unitarios: dinero, porcentajes, NIF, motor de impuestos.
-  - De integración: emisión, inmutabilidad, borradores, clientes, catálogo, VIES y
-    ajustes.
+  - De integración: emisión, inmutabilidad, rectificativas, presupuestos, PDF, email,
+    cobro, series, clientes, catálogo, VIES, búsqueda y ajustes.
   - De concurrencia: numeración con 50 procesos paralelos.
 - **Integración continua** en GitHub Actions en cada push y pull request: lint y tipos
   del frontend, compilación, migraciones, tests y test de concurrencia.
@@ -153,8 +164,13 @@ se ve y lo que se guarda.
   estricto.
 - **Sin "números mágicos"**: los límites, tipos impositivos y plazos viven en constantes
   o en `config/invoice.php`.
-- **Accesibilidad**: formularios con etiquetas y errores asociados, buscadores manejables
-  con teclado y roles ARIA.
+- **Accesibilidad**: revisión automática con axe (WCAG 2.1 AA) en claro y oscuro, móvil y
+  escritorio, sin incidencias. Los buscadores se manejan con teclado.
+- **Rendimiento**: con 10.000 documentos, los listados responden en unos 100 ms o menos
+  (percentil 95). Se puede repetir la medida con `LoadSeeder`.
+- **Seguridad**: política de contenido (CSP) que solo ejecuta los scripts propios, límite
+  de peticiones en lo que llama a servicios externos y dependencias sin vulnerabilidades
+  conocidas en la última revisión (diciembre de 2026).
 
 ## Cómo se ha desarrollado
 
@@ -235,7 +251,7 @@ Los tests necesitan una segunda base de datos llamada `invoice_test`:
 ```bash
 docker exec invoice-pg createdb -U invoice invoice_test
 
-php artisan test                        # unitarios e integración
+php artisan test --parallel             # unitarios e integración
 php artisan test --group=concurrency    # 50 emisiones en paralelo
 npm run lint && npm run types           # frontend
 ```
@@ -255,9 +271,9 @@ app/
 ├── Domain/          Reglas de negocio: documentos, impuestos, clientes, catálogo, emisor
 │   └── Shared/      Value objects: Money, UnitPrice, Quantity, Percentage, TaxId, Address
 ├── Application/     Casos de uso: CreateDraft, IssueInvoice, UpsertCustomer…
-├── Infrastructure/  Adaptadores de servicios externos (VIES, reloj)
+├── Infrastructure/  Adaptadores: VIES, PDF (Chromium), correo, almacenamiento, reloj
 ├── Http/            Controladores, validación y presentación para el frontend
-├── Jobs/            Trabajos en cola (validación VIES)
+├── Jobs/            Trabajos en cola: PDF, email y validación VIES
 └── Observers/       Inmutabilidad de documentos emitidos
 database/migrations/ Esquema, restricciones y triggers de PostgreSQL
 resources/js/        Frontend en React + TypeScript (páginas, componentes, tipos)
@@ -271,9 +287,10 @@ Lo que la aplicación **no** hace, a propósito:
 
 - **No tiene usuarios ni login.** Hay un único emisor y el acceso se protege en el
   despliegue.
-- **No gestiona cobros.** No guarda importes cobrados ni formas de pago: solo permitirá
+- **No gestiona cobros.** No guarda importes cobrados ni formas de pago: solo permite
   marcar una factura como cobrada. El estado de cobro (pendiente, cobrada, vencida) se
   calcula, no se guarda.
+- **No incluye VeriFactu.** Es la versión de demostración.
 - **Solo territorio común.** País Vasco, Navarra y Canarias tienen sus propios impuestos
   y quedan fuera.
 
