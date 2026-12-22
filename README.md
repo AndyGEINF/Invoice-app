@@ -70,7 +70,7 @@ pueden modificar una vez emitidas.
 - Validación del **NIF, NIE y CIF** con su dígito de control, y de los números de IVA europeos.
 - Comprobación automática en **VIES** (el registro europeo de operadores) en segundo plano. Si VIES no responde, se reintenta más tarde y nunca bloquea la facturación.
 - Aviso si das de alta un NIF que ya existe, con opción de abrir el existente o continuar.
-- Catálogo de productos y servicios con precios de hasta tres decimales (33,333 €/h). Al añadirlos a una factura se copian sus datos, así que cambiar el catálogo no altera nada de lo ya facturado.
+- Catálogo de productos y servicios con su precio, unidad e IVA. Al añadirlos a una factura se copian sus datos, así que cambiar el catálogo no altera nada de lo ya facturado.
 - Buscadores con teclado para elegir cliente y producto mientras escribes.
 
 **Tu empresa**
@@ -145,7 +145,7 @@ cliente, reintenta con espera exponencial, no repite una comprobación de hace m
 30 días y se encola después de confirmar la transacción, para no interferir con el
 guardado.
 
-**La interfaz nunca calcula impuestos.** El frontend muestra y envía texto (`"33,333"`)
+**La interfaz nunca calcula impuestos.** El frontend muestra y envía texto (`"33,33"`)
 y el servidor devuelve el desglose ya calculado. No puede haber diferencias entre lo que
 se ve y lo que se guarda.
 
