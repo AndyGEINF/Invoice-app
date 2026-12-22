@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         {{-- Aplica el tema antes de pintar para evitar el parpadeo. Misma lógica que resources/js/lib/theme.ts. --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function () {
                 var preference = 'system';
                 try { preference = localStorage.getItem('invoice.theme') || 'system'; } catch (e) {}

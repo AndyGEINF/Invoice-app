@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -73,6 +74,18 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Una línea JSON por entrada, para buscar y filtrar con otras herramientas:
+        // LOG_STACK=json en .env.
+        'json' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/invoice.json'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 14),
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => ['includeStacktraces' => true],
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
@@ -94,6 +107,7 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        // Contenedores: JSON por la salida de error (docker logs).
         'stderr' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
@@ -101,7 +115,8 @@ return [
             'handler_with' => [
                 'stream' => 'php://stderr',
             ],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'formatter' => env('LOG_STDERR_FORMATTER', JsonFormatter::class),
+            'formatter_with' => ['includeStacktraces' => true],
             'processors' => [PsrLogMessageProcessor::class],
         ],
 

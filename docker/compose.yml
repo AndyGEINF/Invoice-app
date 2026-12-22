@@ -17,6 +17,7 @@ x-app-env: &app-env
   APP_URL: ${APP_URL:-http://localhost:8080}
   APP_LOCALE: es
   LOG_CHANNEL: stderr
+  SENTRY_LARAVEL_DSN: ${SENTRY_LARAVEL_DSN:-}
   DB_CONNECTION: pgsql
   DB_HOST: postgres
   DB_PORT: 5432

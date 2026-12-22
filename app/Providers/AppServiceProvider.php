@@ -18,6 +18,7 @@ use App\Domain\Issuer\Contracts\OutgoingMail;
 use App\Domain\Shared\Contracts\Clock;
 use App\Domain\Tax\SpanishTaxCalculator;
 use App\Domain\Tax\TaxCalculator;
+use App\Http\RateLimits;
 use App\Infrastructure\Mail\ConfiguredMailer;
 use App\Infrastructure\Pdf\BrowsershotRenderer;
 use App\Infrastructure\Pdf\FakePdfRenderer;
@@ -78,6 +79,7 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->registerImmutabilityObservers();
         $this->registerDocumentRouteBindings();
+        RateLimits::register();
     }
 
     /**

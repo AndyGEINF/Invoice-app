@@ -30,6 +30,7 @@ use App\Http\Controllers\Products\ProductFormController;
 use App\Http\Controllers\Products\ProductIndexController;
 use App\Http\Controllers\Products\ProductSearchController;
 use App\Http\Controllers\Series\SeriesController;
+use App\Http\RateLimits;
 use Illuminate\Support\Facades\Route;
 
 // La aplicación no tiene login: ninguna ruta usa middleware de autenticación
@@ -74,7 +75,7 @@ Route::prefix('/customers')->name('customers.')->group(function (): void {
         Route::put('/', [CustomerFormController::class, 'update'])->name('update');
         Route::post('/archive', [CustomerArchiveController::class, 'archive'])->name('archive');
         Route::post('/restore', [CustomerArchiveController::class, 'restore'])->name('restore');
-        Route::post('/validate-vat', ValidateVatController::class)->name('validate-vat');
+        Route::post('/validate-vat', ValidateVatController::class)->middleware('throttle:'.RateLimits::VIES)->name('validate-vat');
         Route::patch('/notes', CustomerNotesController::class)->name('notes');
     });
 });
@@ -119,7 +120,7 @@ Route::name('documents.')->group(function () use ($allTypes, $quotes, $fiscalTyp
                 Route::get('/edit', [DocumentFormController::class, 'edit'])->name('edit');
                 Route::get('/preview', DocumentPreviewController::class)->name('preview');
                 Route::get('/pdf', DocumentPdfController::class)->name('pdf');
-                Route::post('/email', SendDocumentController::class)->name('email');
+                Route::post('/email', SendDocumentController::class)->middleware('throttle:'.RateLimits::EMAIL)->name('email');
                 Route::put('/', [DocumentFormController::class, 'update'])->name('update');
                 Route::delete('/', [DocumentFormController::class, 'destroy'])->name('destroy');
                 Route::patch('/internal-notes', InternalNotesController::class)->name('internal-notes');
