@@ -48,13 +48,16 @@ COPY --chown=www-data:www-data . .
 COPY --chown=www-data:www-data --from=vendor /app/vendor ./vendor
 COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
 # Browsershot necesita el paquete puppeteer; se usa el Chromium del sistema.
+# Chromium no arranca sin una carpeta donde escribir, y www-data no tiene ninguna.
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
     BROWSERSHOT_CHROME_PATH=/usr/bin/chromium \
     BROWSERSHOT_NODE_BINARY=/usr/local/bin/node \
     BROWSERSHOT_NPM_BINARY=/usr/local/bin/npm \
-    BROWSERSHOT_NO_SANDBOX=true
+    BROWSERSHOT_NO_SANDBOX=true \
+    XDG_CONFIG_HOME=/tmp/.chromium \
+    XDG_CACHE_HOME=/tmp/.chromium
 RUN rm -f .env \
-    && npm install --omit=dev --no-save puppeteer \
+    && npm ci --omit=dev \
     && mkdir -p storage/app/private/documents storage/app/public/logos \
         storage/framework/cache storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache node_modules
