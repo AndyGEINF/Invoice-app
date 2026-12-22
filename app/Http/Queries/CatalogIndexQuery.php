@@ -17,8 +17,6 @@ final readonly class CatalogIndexQuery
     /** Resultados de los buscadores incrementales (`/customers/search`, `/products/search`). */
     public const int SEARCH_LIMIT = 20;
 
-    public const int MAX_SEARCH_LENGTH = 100;
-
     /** Caracteres comodín de LIKE que se buscan de forma literal. */
     private const string LIKE_WILDCARDS = '%_\\';
 
@@ -29,10 +27,8 @@ final readonly class CatalogIndexQuery
 
     public static function fromRequest(Request $request): self
     {
-        $search = trim((string) $request->query('q', ''));
-
         return new self(
-            search: $search === '' ? null : mb_substr($search, 0, self::MAX_SEARCH_LENGTH),
+            search: QueryText::search($request),
             archived: $request->boolean('archived'),
         );
     }

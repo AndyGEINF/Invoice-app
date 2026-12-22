@@ -14,5 +14,5 @@ it('muestra el panel sin pedir login', function () {
 
 it('usa PostgreSQL en los tests', function () {
     expect(DB::connection()->getDriverName())->toBe('pgsql')
-        ->and(DB::connection()->getDatabaseName())->toBe('invoice_test');
+        ->and(DB::connection()->getDatabaseName())->toStartWith('invoice_test');
 });

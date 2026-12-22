@@ -55,3 +55,11 @@ it('un tamaño que no está entre las opciones vuelve a 10', function (string $u
     inertiaGet("{$url}?per_page=100000")->assertJsonPath("props.{$prop}.per_page", 10);
     inertiaGet("{$url}?per_page=abc")->assertJsonPath("props.{$prop}.per_page", 10);
 })->with('listados');
+
+it('ignora los filtros que no son texto en vez de fallar', function (string $url, string $prop, Closure $seed) {
+    $seed();
+
+    inertiaGet("{$url}?q[]=a&status[]=draft&payment_status[]=paid&from[]=x&series_id[]=y")
+        ->assertOk()
+        ->assertJsonPath("props.{$prop}.total", PAGINATION_ROWS);
+})->with('listados');

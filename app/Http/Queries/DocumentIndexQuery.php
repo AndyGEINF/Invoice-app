@@ -26,8 +26,6 @@ use Throwable;
  */
 final readonly class DocumentIndexQuery
 {
-    public const int MAX_SEARCH_LENGTH = 100;
-
     private const string DATE_FORMAT = 'Y-m-d';
 
     /** Caracteres comodín de LIKE que se buscan de forma literal. */
@@ -46,13 +44,12 @@ final readonly class DocumentIndexQuery
     /** Los presupuestos tienen sus propios estados y no se cobran: sin filtro de cobro. */
     public static function fromRequest(Request $request, DocumentType $type = DocumentType::Invoice): self
     {
-        $search = trim((string) $request->query('q', ''));
-        $status = (string) $request->query('status', '');
+        $status = QueryText::get($request, 'status');
 
         return new self(
-            search: $search === '' ? null : mb_substr($search, 0, self::MAX_SEARCH_LENGTH),
+            search: QueryText::search($request),
             status: $type->isFiscal() ? DocumentStatus::tryFrom($status) : QuoteStatus::tryFrom($status),
-            paymentStatus: $type->isFiscal() ? PaymentStatus::tryFrom((string) $request->query('payment_status', '')) : null,
+            paymentStatus: $type->isFiscal() ? PaymentStatus::tryFrom(QueryText::get($request, 'payment_status')) : null,
             customerId: self::uuidOrNull($request->query('customer_id')),
             from: self::dateOrNull($request->query('from')),
             to: self::dateOrNull($request->query('to')),
