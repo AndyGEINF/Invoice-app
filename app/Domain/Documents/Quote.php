@@ -26,6 +26,12 @@ final class Quote extends Document
 {
     use IsTypedDocument;
 
+    /**
+     * Convertido en factura solo se consulta, pero su PDF puede llegar después:
+     * lo genera la cola, y el usuario puede convertirlo antes de que termine.
+     */
+    public const array MUTABLE_AFTER_CONVERT = ['pdf_path', 'pdf_sha256', 'pdf_generated_at', 'updated_at'];
+
     public static function fixedType(): DocumentType
     {
         return DocumentType::Quote;

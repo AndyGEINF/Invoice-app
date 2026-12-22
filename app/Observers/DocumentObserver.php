@@ -9,6 +9,7 @@ use App\Domain\Documents\Enums\DocumentStatus;
 use App\Domain\Documents\Enums\DocumentType;
 use App\Domain\Documents\Enums\QuoteStatus;
 use App\Domain\Documents\Exceptions\DocumentIsImmutable;
+use App\Domain\Documents\Quote;
 
 /**
  * Inmutabilidad en el modelo: segunda barrera junto al trigger de PostgreSQL
@@ -26,7 +27,9 @@ final class DocumentObserver
         $originalStatus = (string) $document->getRawOriginal('status');
 
         if ($type === DocumentType::Quote) {
-            if ($originalStatus === QuoteStatus::Converted->value) {
+            $changes = array_diff(array_keys($document->getDirty()), Quote::MUTABLE_AFTER_CONVERT);
+
+            if ($originalStatus === QuoteStatus::Converted->value && $changes !== []) {
                 throw DocumentIsImmutable::quoteConverted($this->label($document));
             }
 

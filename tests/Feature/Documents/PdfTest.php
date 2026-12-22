@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Documents\ConvertQuoteToInvoice;
 use App\Application\Documents\CreateDraft;
 use App\Application\Documents\Data\DraftData;
 use App\Application\Documents\IssueInvoice;
@@ -12,6 +13,7 @@ use App\Domain\Documents\Contracts\PdfRenderer;
 use App\Domain\Documents\Document;
 use App\Domain\Documents\Enums\DocumentType;
 use App\Domain\Documents\Enums\QuoteStatus;
+use App\Domain\Documents\Exceptions\DocumentIsImmutable;
 use App\Domain\Documents\Invoice;
 use App\Domain\Documents\Quote;
 use App\Domain\Documents\Series;
@@ -148,6 +150,22 @@ describe('presupuestos', function () {
 
         expect(fakePdf()->renders)->toBe(2)
             ->and($quote->refresh()->pdf_sha256)->not->toBeNull();
+    });
+
+    it('si se convierte antes de que la cola genere el PDF, el PDF se genera igual y el resto sigue bloqueado', function () {
+        Queue::fake();
+        /** @var Quote $quote */
+        $quote = pdfDraft(DocumentType::Quote);
+        app(TransitionQuote::class)($quote, QuoteStatus::Sent);
+        app(TransitionQuote::class)($quote->refresh(), QuoteStatus::Accepted);
+        app(ConvertQuoteToInvoice::class)($quote->refresh());
+
+        app()->call([new RenderDocumentPdfJob($quote->id), 'handle']);
+
+        expect($quote->refresh()->status)->toBe(QuoteStatus::Converted)
+            ->and($quote->pdf_sha256)->not->toBeNull();
+        expect(fn () => $quote->update(['notes' => 'Otra nota']))->toThrow(DocumentIsImmutable::class);
+        expect(fn () => $quote->refresh()->update(['pdf_path' => 'otro.pdf', 'total' => 1]))->toThrow(DocumentIsImmutable::class);
     });
 
     it('un presupuesto en borrador no tiene PDF', function () {
