@@ -11,6 +11,7 @@ use App\Domain\Issuer\Issuer;
 use Database\Factories\IssuerFactory;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\InstallSeeder;
+use Database\Seeders\LoadSeeder;
 
 describe('InstallSeeder', function () {
     it('crea el emisor vacío y una serie por defecto de cada tipo', function () {
@@ -89,5 +90,31 @@ describe('DemoSeeder', function () {
         expect($numbers->get('draft'))->toBeNull()
             ->and($numbers->get('sent'))->toStartWith('P')
             ->and($numbers->get('accepted'))->toStartWith('P');
+    });
+});
+
+describe('LoadSeeder', function () {
+    it('numera cada año de forma correlativa, cuadra los totales y deja la serie lista para emitir', function () {
+        app(LoadSeeder::class)->setContainer(app())->run(invoices: 120, quotes: 10);
+
+        $issued = Invoice::query()->issued()->with('taxes')->get();
+
+        foreach ($issued->groupBy('fiscal_year') as $year) {
+            expect($year->pluck('number')->sort()->values()->all())->toBe(range(1, $year->count()));
+        }
+
+        $issued->each(fn (Invoice $invoice) => expect($invoice->total->cents)
+            ->toBe($invoice->taxable_base->cents + $invoice->taxes->sum(fn ($tax) => $tax->amount->cents)));
+
+        $lastYear = $issued->where('fiscal_year', now()->year);
+        expect($issued->count())->toBeGreaterThan(100)
+            ->and(Series::defaultFor(DocumentType::Invoice)?->next_number)->toBe($lastYear->count() + 1);
+    });
+
+    it('no toca una base que ya tiene facturas', function () {
+        Invoice::factory()->create();
+
+        expect(fn () => $this->seed(LoadSeeder::class))->toThrow(RuntimeException::class);
+        expect(Invoice::query()->count())->toBe(1);
     });
 });
