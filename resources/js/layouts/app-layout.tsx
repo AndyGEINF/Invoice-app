@@ -1,13 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
-import { FileMinus, FileSignature, FileText, LayoutDashboard, Menu, Package, Settings, Users } from 'lucide-react';
+import { FileMinus, FileSignature, FileText, LayoutDashboard, Menu, Package, Search, Settings, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
+import { CommandPalette } from '@/components/CommandPalette';
 import { FlashMessages } from '@/components/FlashMessages';
 import { IssuerIncompleteBanner } from '@/components/IssuerIncompleteBanner';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useCommandPalette } from '@/lib/use-command-palette';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -56,12 +58,13 @@ function isActive(currentUrl: string, href: string): boolean {
 
 /**
  * Estructura común: barra lateral de iconos en escritorio,
- * barra inferior tipo app en móvil, aviso de datos del emisor incompletos y
- * mensajes de la última acción.
+ * barra inferior tipo app en móvil, búsqueda global (Ctrl+K), aviso de datos del
+ * emisor incompletos y mensajes de la última acción.
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { url } = usePage();
     const [expanded, setExpanded] = useState(readSidebarExpanded);
+    const [searchOpen, setSearchOpen] = useCommandPalette();
 
     useEffect(() => {
         try {
@@ -74,8 +77,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return (
         <TooltipProvider delayDuration={200}>
             <div className="min-h-screen bg-background">
-                <DesktopSidebar url={url} expanded={expanded} onToggle={() => setExpanded(!expanded)} />
-                <MobileTopBar />
+                <DesktopSidebar url={url} expanded={expanded} onToggle={() => setExpanded(!expanded)} onSearch={() => setSearchOpen(true)} />
+                <MobileTopBar onSearch={() => setSearchOpen(true)} />
 
                 {/* El margen acompaña al ancho de la barra, con la misma curva y duración. */}
                 <div className={cn(SIDEBAR_MOTION, 'transition-[padding-left]', expanded ? 'md:pl-60' : 'md:pl-16')}>
@@ -88,6 +91,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </div>
 
                 <MobileBottomBar url={url} />
+                <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
             </div>
         </TooltipProvider>
     );
@@ -177,7 +181,7 @@ function SidebarLink({ item, active, expanded }: { item: NavItem; active: boolea
  * Barra lateral de escritorio. Cerrada muestra solo los iconos; al tocar el
  * logotipo se despliega con los nombres, y al volver a tocarlo se recoge.
  */
-function DesktopSidebar({ url, expanded, onToggle }: { url: string; expanded: boolean; onToggle: () => void }) {
+function DesktopSidebar({ url, expanded, onToggle, onSearch }: { url: string; expanded: boolean; onToggle: () => void; onSearch: () => void }) {
     const { issuer, appName } = usePage().props;
     const issuerName = issuer.legalName ?? appName;
 
@@ -205,7 +209,25 @@ function DesktopSidebar({ url, expanded, onToggle }: { url: string; expanded: bo
                 </button>
             </SidebarTooltip>
 
-            <nav aria-label="Navegación principal" className="mt-6 flex flex-1 flex-col gap-1.5">
+            <div className="mt-6">
+                <SidebarTooltip label="Buscar (Ctrl+K)" expanded={expanded}>
+                    <button
+                        type="button"
+                        onClick={onSearch}
+                        aria-label="Buscar"
+                        aria-keyshortcuts="Control+K Meta+K"
+                        className="flex h-10 w-full items-center gap-3 overflow-hidden rounded-lg px-2.5 text-sm text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                    >
+                        <Search className="size-5 shrink-0" />
+                        <SidebarLabel expanded={expanded} className="flex flex-1 items-center justify-between">
+                            Buscar
+                            <kbd className="font-sans text-xs opacity-70">Ctrl K</kbd>
+                        </SidebarLabel>
+                    </button>
+                </SidebarTooltip>
+            </div>
+
+            <nav aria-label="Navegación principal" className="mt-1.5 flex flex-1 flex-col gap-1.5">
                 {SIDEBAR.map((item) => (
                     <SidebarLink key={item.href} item={item} active={isActive(url, item.href)} expanded={expanded} />
                 ))}
@@ -235,13 +257,21 @@ function DesktopSidebar({ url, expanded, onToggle }: { url: string; expanded: bo
     );
 }
 
-function MobileTopBar() {
+function MobileTopBar({ onSearch }: { onSearch: () => void }) {
     const { issuer, appName } = usePage().props;
 
     return (
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur md:hidden">
             <AppMark />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{issuer.legalName ?? appName}</p>
+            <button
+                type="button"
+                onClick={onSearch}
+                aria-label="Buscar"
+                className="flex size-10 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <Search className="size-5" />
+            </button>
             <IssuerAvatar />
         </header>
     );

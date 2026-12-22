@@ -22,6 +22,7 @@ use App\Http\Controllers\Documents\PaidMarkerController;
 use App\Http\Controllers\Documents\QuoteTransitionController;
 use App\Http\Controllers\Documents\RectifyInvoiceController;
 use App\Http\Controllers\Documents\SendDocumentController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\Issuer\IssuerSettingsController;
 use App\Http\Controllers\Issuer\MailSettingsController;
 use App\Http\Controllers\Products\ProductArchiveController;
@@ -37,6 +38,9 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard');
 
 Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+// Paleta Ctrl+K: facturas, rectificativas, presupuestos y clientes.
+Route::get('/search', GlobalSearchController::class)->name('search');
 
 // Datos del emisor. El formulario lleva el logotipo, así que se envía como
 // multipart con POST + `_method=PUT` (Inertia lo hace solo).
