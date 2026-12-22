@@ -218,14 +218,15 @@ $C exec -T postgres pg_dump -U invoice -Fc invoice > invoice-$(date +%F).dump
 $C exec -T app tar czf - storage/app > storage-$(date +%F).tar.gz
 ```
 
-Para restaurar en una instalación nueva con Docker, para la aplicación y la cola, carga
-las dos copias y vuelve a arrancar:
+Para restaurar, parte de una instalación nueva: el repositorio, el `.env` guardado y
+ningún volumen anterior. Carga la base de datos **antes** de arrancar la aplicación, para
+que esté vacía:
 
 ```bash
-$C stop app worker
-$C exec -T postgres pg_restore -U invoice -d invoice --clean --if-exists < invoice-2026-12-22.dump
-$C run --rm -T --entrypoint tar app xzf - < storage-2026-12-22.tar.gz
-$C up -d
+$C up -d --wait postgres
+$C exec -T postgres pg_restore -U invoice -d invoice < invoice-2026-12-22.dump
+$C up -d --build
+$C exec -T app tar xzf - < storage-2026-12-22.tar.gz
 ```
 
 Guarda las copias fuera del servidor y prueba a restaurarlas de vez en cuando.
