@@ -24,7 +24,7 @@ export function SettingsTabs() {
                         href={tab.href}
                         data-active={active ? '' : undefined}
                         aria-current={active ? 'page' : undefined}
-                        className={cn('inline-flex h-full items-center rounded-md px-3 text-sm font-medium text-foreground/60 transition-colors', TAB_TRIGGER_CLASS)}
+                        className={cn('inline-flex h-full items-center rounded-md px-3 text-sm font-medium text-foreground/70 transition-colors', TAB_TRIGGER_CLASS)}
                     >
                         {tab.label}
                     </Link>

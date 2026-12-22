@@ -211,3 +211,15 @@
     @apply font-sans;
     }
 }
+
+/*
+ * Texto en el color de marca del emisor (`--brand`, puesto en línea). En oscuro
+ * se aclara: un azul o un gris pizarra apenas se leen sobre fondo oscuro.
+ */
+@utility text-brand {
+  color: var(--brand);
+
+  .dark & {
+    color: color-mix(in oklab, var(--brand) 45%, white);
+  }
+}

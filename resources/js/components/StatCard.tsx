@@ -3,12 +3,13 @@ import type { ReactNode } from 'react';
 import type { Tone } from '@/components/StatusPill';
 import { cn } from '@/lib/utils';
 
+/** Los tonos `-strong`: los normales no contrastan bastante como texto sobre blanco. */
 const VALUE_CLASSES: Record<Tone, string> = {
     neutral: 'text-foreground',
     info: 'text-primary',
-    success: 'text-success',
-    warning: 'text-warning',
-    danger: 'text-danger',
+    success: 'text-success-strong',
+    warning: 'text-warning-strong',
+    danger: 'text-danger-strong',
 };
 
 /**

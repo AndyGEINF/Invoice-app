@@ -7,6 +7,9 @@ export const DOCUMENT_LIST_TITLES: Record<DocumentTypeValue, string> = {
     credit_note: 'Rectificativas',
 };
 
+/** Fila del desglose por tipo impositivo, encima de los totales. */
+export const TAX_ROW_CLASS = 'mb-1 flex justify-between gap-4 text-xs text-muted-foreground';
+
 /** Nombre en singular y plural para los contadores ("1 factura", "5 facturas"). */
 const COUNT_NOUNS: Record<DocumentTypeValue, [string, string]> = {
     quote: ['presupuesto', 'presupuestos'],

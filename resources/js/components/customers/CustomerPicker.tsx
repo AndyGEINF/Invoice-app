@@ -17,6 +17,8 @@ export function CustomerPicker({
     onChange: (customer: CustomerOption | null) => void;
     invalid?: boolean;
 }) {
+    const text = value ? value.trade_name || value.legal_name : 'Sin cliente (factura simplificada)';
+
     return (
         <SearchPicker<CustomerOption>
             url="/customers/search"
@@ -61,7 +63,7 @@ export function CustomerPicker({
                     aria-haspopup="listbox"
                     aria-expanded={open}
                     aria-controls={open ? listId : undefined}
-                    aria-label={value ? `Cliente: ${value.legal_name}. Cambiar` : 'Elegir cliente'}
+                    aria-label={value ? `Cliente: ${text}. Cambiar` : `${text}. Elegir cliente`}
                     aria-invalid={invalid}
                     className={cn(
                         'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-xs transition-colors hover:bg-muted/50',
@@ -70,7 +72,7 @@ export function CustomerPicker({
                     )}
                 >
                     <span className={cn('truncate', !value && 'text-muted-foreground')}>
-                        {value ? value.trade_name || value.legal_name : 'Sin cliente (factura simplificada)'}
+                        {text}
                     </span>
                     <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </button>

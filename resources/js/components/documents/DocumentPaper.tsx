@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
+import { TAX_ROW_CLASS } from '@/lib/documents';
 import { cn } from '@/lib/utils';
 import type { PaperView } from '@/types/documents';
 
@@ -37,7 +38,7 @@ export function DocumentPaper({
 
     return (
         // La franja superior lleva el color de marca, como la cabecera del PDF.
-        <article className={cn('rounded-lg border border-t-4 bg-card p-4 shadow-sm sm:p-6 md:p-10', className)} style={{ borderTopColor: paper.brandColor }}>
+        <article className={cn('rounded-lg border border-t-4 bg-card p-4 shadow-sm sm:p-6 md:p-10', className)} style={{ borderTopColor: paper.brandColor, '--brand': paper.brandColor } as CSSProperties}>
             <header className="flex flex-wrap items-start justify-between gap-6">
                 {/* Con su forma original, limitado en alto y ancho, como en el PDF. */}
                 {issuer.logo ? (
@@ -50,7 +51,7 @@ export function DocumentPaper({
 
                 {/* ml-auto: si no cabe al lado del logotipo y baja de línea, sigue pegado a la derecha. */}
                 <div className="ml-auto text-right">
-                    <p className="text-xl font-bold tracking-tight">{title ?? paper.title}</p>
+                    <h1 className="text-xl font-bold tracking-tight">{title ?? paper.title}</h1>
                     <div className="mt-1 flex justify-end">{status ?? (paper.number ? <p className="font-semibold">{paper.number}</p> : null)}</div>
                     <div className="mt-2 text-sm">
                         {dates ??
@@ -75,7 +76,7 @@ export function DocumentPaper({
                     {issuer.contact_lines.length > 0 ? <p className="text-muted-foreground">{issuer.contact_lines.join(' · ')}</p> : null}
                 </div>
                 <div className="min-w-0">
-                    <p className="mb-1 text-xs font-medium tracking-wide uppercase" style={{ color: paper.brandColor }}>
+                    <p className="text-brand mb-1 text-xs font-medium tracking-wide uppercase">
                         Cliente
                     </p>
                     {customer ?? <PaperCustomer paper={paper} />}
@@ -207,18 +208,14 @@ function PaperNotes({ paper }: { paper: PaperView }) {
 function PaperTotals({ paper }: { paper: PaperView }) {
     return (
         <dl className="text-sm">
-            {paper.taxes.length > 0 ? (
-                <div className="mb-3 flex flex-col gap-1 text-xs text-muted-foreground">
-                    {paper.taxes.map((tax) => (
-                        <div key={tax.label} className="flex justify-between gap-4">
-                            <dt>
-                                {tax.label} <span className="tabular-nums">sobre {tax.base}</span>
-                            </dt>
-                            <dd className="tabular-nums">{tax.amount}</dd>
-                        </div>
-                    ))}
+            {paper.taxes.map((tax, index) => (
+                <div key={tax.label} className={cn(TAX_ROW_CLASS, index === paper.taxes.length - 1 && 'mb-3')}>
+                    <dt>
+                        {tax.label} <span className="tabular-nums">sobre {tax.base}</span>
+                    </dt>
+                    <dd className="tabular-nums">{tax.amount}</dd>
                 </div>
-            ) : null}
+            ))}
             {paper.totals.map((row) => (
                 <div key={row.label} className="flex justify-between gap-4 py-1">
                     <dt className="text-muted-foreground">{row.label}</dt>

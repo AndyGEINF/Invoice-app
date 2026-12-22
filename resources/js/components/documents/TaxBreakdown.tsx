@@ -1,3 +1,4 @@
+import { TAX_ROW_CLASS } from '@/lib/documents';
 import { formatPercentage } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { TaxBreakdown as Breakdown } from '@/types/documents';
@@ -21,22 +22,21 @@ export function TaxBreakdown({ breakdown, stale }: { breakdown: Breakdown | null
     return (
         <div>
             <dl className={cn('text-sm transition-opacity', stale && 'opacity-50')}>
-                {breakdown.taxes.length > 0 ? (
-                    <div className="mb-3 flex flex-col gap-1 text-xs text-muted-foreground">
-                        {breakdown.taxes.map((tax) => (
-                            <div key={`${tax.tax_type}-${tax.rate}-${tax.exemption_code ?? ''}`} className="flex justify-between gap-4">
-                                <dt>
-                                    {tax.tax_type_label} {tax.exemption_code ?? formatPercentage(tax.rate)}{' '}
-                                    <span className="tabular-nums">sobre {tax.base_formatted}</span>
-                                </dt>
-                                <dd className="tabular-nums">
-                                    {tax.tax_type === 'IRPF' ? '-' : ''}
-                                    {tax.amount_formatted}
-                                </dd>
-                            </div>
-                        ))}
+                {breakdown.taxes.map((tax, index) => (
+                    <div
+                        key={`${tax.tax_type}-${tax.rate}-${tax.exemption_code ?? ''}`}
+                        className={cn(TAX_ROW_CLASS, index === breakdown.taxes.length - 1 && 'mb-3')}
+                    >
+                        <dt>
+                            {tax.tax_type_label} {tax.exemption_code ?? formatPercentage(tax.rate)}{' '}
+                            <span className="tabular-nums">sobre {tax.base_formatted}</span>
+                        </dt>
+                        <dd className="tabular-nums">
+                            {tax.tax_type === 'IRPF' ? '-' : ''}
+                            {tax.amount_formatted}
+                        </dd>
                     </div>
-                ) : null}
+                ))}
 
                 {TOTAL_ROWS.filter((row) => !row.optional || breakdown[row.key] !== 0).map((row) => (
                     <div key={row.key} className="flex justify-between gap-4 py-1">

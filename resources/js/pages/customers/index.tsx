@@ -244,7 +244,7 @@ function UnpaidCell({ customer }: { customer: CustomerIndexRow }) {
         <span className="inline-flex flex-col items-end">
             <span className={cn('font-semibold tabular-nums', customer.overdue_total > 0 && 'text-danger-strong')}>{customer.unpaid_total_formatted}</span>
             {customer.overdue_total > 0 ? (
-                <span className="text-xs text-danger">{allOverdue ? 'Vencido' : `${customer.overdue_total_formatted} vencido`}</span>
+                <span className="text-xs text-danger-strong">{allOverdue ? 'Vencido' : `${customer.overdue_total_formatted} vencido`}</span>
             ) : null}
         </span>
     );

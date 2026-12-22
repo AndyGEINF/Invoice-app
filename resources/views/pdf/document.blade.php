@@ -106,7 +106,7 @@
     <div class="watermark">BORRADOR</div>
 @endif
 
-<div class="page">
+<main class="page">
     <header class="header">
         <div class="header-top">
             @if ($doc->issuer['logo'])
@@ -242,6 +242,6 @@
     @if ($doc->footer)
         <footer class="footer">{!! nl2br(e($doc->footer)) !!}</footer>
     @endif
-</div>
+</main>
 </body>
 </html>

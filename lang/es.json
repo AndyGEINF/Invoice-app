@@ -1,4 +1,12 @@
 {
     "(and :count more error)": "(y :count error más)",
-    "(and :count more errors)": "(y :count errores más)"
+    "(and :count more errors)": "(y :count errores más)",
+    "Unauthorized": "No autorizado",
+    "Payment Required": "Pago necesario",
+    "Forbidden": "Acceso denegado",
+    "Not Found": "Página no encontrada",
+    "Page Expired": "La página ha caducado: recárgala",
+    "Too Many Requests": "Demasiadas peticiones: espera un momento",
+    "Server Error": "Algo ha fallado",
+    "Service Unavailable": "En mantenimiento: vuelve en unos minutos"
 }

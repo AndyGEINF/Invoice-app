@@ -111,8 +111,8 @@ export default function DocumentIndex({ type, documents, filters, totals, alerts
                 <StatCard label={copy.totals[2]} value={totals.sum_overdue_formatted} tone="danger" />
             </section>
 
-            <section aria-label="Filtros" className="mb-4 grid gap-3 md:grid-cols-6">
-                <div className="md:col-span-2">
+            <section aria-label="Filtros" className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-6">
+                <div className="col-span-2">
                     <Label htmlFor="q" className="mb-1.5 text-xs text-muted-foreground">
                         Buscar
                     </Label>
